@@ -27,6 +27,14 @@ const replySchema = z.object({
   sources: z.array(z.string()),
 });
 
+function json(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 function instructions(businessName: string, facts: Fact[]) {
   return `You answer customers' questions for ${businessName} in a small chat window.
 
@@ -47,7 +55,9 @@ Leave "answer" empty and "sources" empty unless the kind is "answer". You cannot
 
 export function claudeAssistant(client = new Anthropic()): Assistant {
   return async ({ businessName, facts, now, history, question }) => {
-    const response = await client.messages.parse(
+    // Not messages.parse(): it throws on a refusal or a cut-off reply, before
+    // the stop reason can be read.
+    const response = await client.messages.create(
       {
         model: MODEL,
         max_tokens: 4000,
@@ -66,9 +76,8 @@ export function claudeAssistant(client = new Anthropic()): Assistant {
       { timeout: 20_000, maxRetries: 1 },
     );
     // A refusal or a cut-off reply is treated as not knowing.
-    if (response.stop_reason !== "end_turn" || !response.parsed_output) {
-      return { kind: "unknown", answer: "", sources: [] };
-    }
-    return response.parsed_output;
+    const text = response.content.find((block) => block.type === "text")?.text;
+    const reply = response.stop_reason === "end_turn" && text ? replySchema.safeParse(json(text)) : null;
+    return reply?.success ? reply.data : { kind: "unknown", answer: "", sources: [] };
   };
 }

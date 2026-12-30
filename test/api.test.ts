@@ -92,6 +92,23 @@ describe("the owner's changes", () => {
   });
 });
 
+describe("bad requests", () => {
+  it("get a JSON error, not an HTML page", async () => {
+    const { app } = await start();
+    const bad = await request(app).post("/api/ask").set("content-type", "application/json").send("{oops").expect(400);
+    expect(bad.body.error).toBeTruthy();
+    const huge = await request(app).post("/api/ask").send({ question: "a".repeat(40_000) }).expect(413);
+    expect(huge.body.error).toBeTruthy();
+  });
+
+  it("cannot repeat an id, and say which field is wrong", async () => {
+    const { app, token } = await start();
+    const put = (body: object) => request(app).put("/api/business").set("x-session", token).send(body).expect(400);
+    await put({ ...seed, prices: [seed.prices[0], seed.prices[0]] });
+    expect((await put({ ...seed, phone: "1".repeat(40) })).body.error).toContain("Check phone");
+  });
+});
+
 describe("messages", () => {
   const message = { name: "Sam", contact: "sam@example.com", text: "Do you groom cats?" };
 

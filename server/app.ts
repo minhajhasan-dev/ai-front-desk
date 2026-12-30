@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import compression from "compression";
-import express, { type Request, type Response } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import type { Db } from "mongodb";
@@ -106,7 +106,8 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     const body = businessSchema.safeParse(req.body);
     if (!body.success) {
       const issue = body.error.issues[0];
-      return void res.status(400).json({ error: issue.message, field: issue.path.join(".") });
+      const field = issue.path.join(" ");
+      return void res.status(400).json({ error: field ? `Check ${field}: ${issue.message}` : issue.message, field });
     }
     // Earlier answers may now be wrong, so they are not carried into the next question.
     await sandboxes.updateOne({ _id: sandbox._id }, { $set: { business: body.data, history: [] } });
@@ -215,10 +216,18 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
   const dist = fileURLToPath(new URL("../dist", import.meta.url));
   if (existsSync(dist)) {
     // Built assets carry a hash in their name, so they never change.
-    app.use("/assets", express.static(`${dist}/assets`, { immutable: true, maxAge: "1y" }));
+    app.use("/assets", express.static(`${dist}/assets`, { immutable: true, maxAge: "1y", fallthrough: false }));
     app.use(express.static(dist));
     app.get("/{*path}", (_req, res) => res.sendFile("index.html", { root: dist }));
   }
+
+  // Without this, Express answers errors with an HTML page that can show a stack trace.
+  app.use((error: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(error);
+    const status = error.status ?? 500;
+    if (status >= 500) console.error(error);
+    res.status(status).json({ error: status >= 500 ? "Something went wrong. Try again." : "That request could not be read." });
+  });
 
   return app;
 }

@@ -180,7 +180,7 @@ function Editor({ business, onChange }: { business: Business; onChange: (b: Busi
           {(["name", "phone", "email", "address"] as const).map((key) => (
             <label key={key} className="text-sm font-semibold capitalize">
               {key}
-              <input className="field mt-1 font-normal" type={key === "email" ? "email" : "text"} required maxLength={key === "address" ? 160 : 60} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} />
+              <input className="field mt-1 font-normal" type={key === "email" ? "email" : "text"} required maxLength={{ name: 60, phone: 30, email: 80, address: 160 }[key]} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} />
             </label>
           ))}
           <Select label="Country" value={form.locale} options={LOCALES} onChange={(v) => set({ locale: v as Business["locale"] })} />

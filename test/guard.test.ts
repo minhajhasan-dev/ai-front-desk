@@ -35,6 +35,10 @@ describe("answer checking", () => {
     expect(run("We open at 9:00 am on Tuesday.", ["hours"]).kind).toBe("answer");
   });
 
+  it("reads 5.30pm as 5:30 pm", () => {
+    expect(run("We close at 5.30pm on Tuesday.", ["hours"]).kind).toBe("answer");
+  });
+
   it("rejects an answer with no real source", () => {
     expect(run("Yes, we do cats.", []).kind).toBe("unknown");
     expect(run("Yes, we do cats.", ["note-cats"]).kind).toBe("unknown");

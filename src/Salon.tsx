@@ -1,5 +1,5 @@
 import { MessageCircle, X } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Business } from "../shared/business.ts";
 import { clock, DAYS, money } from "../shared/format.ts";
 import { Chat } from "./Chat.tsx";
@@ -8,7 +8,15 @@ import { MessageForm } from "./MessageForm.tsx";
 /** The salon's page. Its hours and prices are the same data the assistant reads. */
 export function Salon({ business: b }: { business: Business }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const panel = useRef<HTMLElement>(null);
+
+  // The full-screen chat is hidden on wide screens but would stay modal, freezing
+  // the page, so close it when the screen widens (a tablet turned sideways).
+  useEffect(() => {
+    const wide = matchMedia("(width >= 64rem)"); // Tailwind's lg
+    const close = () => wide.matches && dialog.current?.close();
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
 
   return (
     <div className="mx-auto max-w-6xl px-5 lg:grid lg:grid-cols-[1fr_25rem] lg:gap-12">
@@ -28,31 +36,35 @@ export function Salon({ business: b }: { business: Business }) {
           </a>
         </p>
 
-        <h2 className="mt-14 text-2xl font-bold">Prices</h2>
-        <table className="mt-3 w-full text-left">
-          <thead className="text-sm text-muted">
-            <tr>
-              <th className="py-2 font-medium">Service</th>
-              {["Small", "Medium", "Large"].map((s) => (
-                <th key={s} className="py-2 pl-2 text-right font-medium">
-                  {s}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {b.prices.map((p) => (
-              <tr key={p.id} className="border-t border-ink/10">
-                <th className="py-3 pr-2 font-semibold">{p.service}</th>
-                {[p.small, p.medium, p.large].map((v, i) => (
-                  <td key={i} className="py-3 pl-2 text-right tabular-nums">
-                    {money(v, b)}
-                  </td>
+        {b.prices.length > 0 && (
+          <>
+            <h2 className="mt-14 text-2xl font-bold">Prices</h2>
+            <table className="mt-3 w-full text-left">
+              <thead className="text-sm text-muted">
+                <tr>
+                  <th className="py-2 font-medium">Service</th>
+                  {["Small", "Medium", "Large"].map((s) => (
+                    <th key={s} className="py-2 pl-2 text-right font-medium">
+                      {s}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {b.prices.map((p) => (
+                  <tr key={p.id} className="border-t border-ink/10">
+                    <th className="py-3 pr-2 font-semibold">{p.service}</th>
+                    {[p.small, p.medium, p.large].map((v, i) => (
+                      <td key={i} className="py-3 pl-2 text-right tabular-nums">
+                        {money(v, b)}
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+              </tbody>
+            </table>
+          </>
+        )}
 
         <h2 className="mt-12 text-2xl font-bold">Opening hours</h2>
         <dl className="mt-3 max-w-md">
@@ -83,7 +95,7 @@ export function Salon({ business: b }: { business: Business }) {
         </p>
       </main>
 
-      <aside ref={panel} aria-label="Ask a question" className="sticky top-4 my-8 hidden h-[calc(100dvh-7rem)] max-h-[46rem] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-paper shadow-xl shadow-teal/10 lg:flex">
+      <aside aria-label="Ask a question" className="sticky top-4 my-8 hidden h-[calc(100dvh-7rem)] max-h-[46rem] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-paper shadow-xl shadow-teal/10 lg:flex">
         <h2 className="bg-teal px-4 py-3 text-lg font-bold text-paper">Ask {b.name}</h2>
         <Chat name={b.name} followUp={(q) => <MessageForm question={q} />} />
       </aside>

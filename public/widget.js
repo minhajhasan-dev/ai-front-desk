@@ -26,6 +26,11 @@
 
   button.addEventListener("click", () => show(button.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("keydown", (e) => e.key === "Escape" && button.getAttribute("aria-expanded") === "true" && show(false));
+  window.addEventListener("message", (e) => {
+    if (e.origin !== origin || e.source !== frame?.contentWindow || e.data !== "front-desk:close") return;
+    show(false);
+    button.focus();
+  });
   show(false);
   document.body.append(button);
 })();

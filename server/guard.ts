@@ -25,9 +25,11 @@ const MONEY = /(?:[£€$]\s?(\d[\d,]*(?:\.\d+)?))|(?:(\d[\d,]*(?:\.\d+)?)\s?(?:
 
 const amounts = (text: string) => [...text.matchAll(MONEY)].map((m) => Number((m[1] ?? m[2]).replaceAll(",", "")));
 
-// "9:00" and "9" are the same figure.
+// "9:00" and "9" are the same figure, and so are "5.30pm" and "5:30 pm".
 const figures = (text: string) =>
-  (text.replaceAll(/(\d):00\b/g, "$1").replaceAll(/(\d),(\d{3})/g, "$1$2").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+  (text
+    .replaceAll(/(\d)\.(\d\d)(?=\s?[ap]\.?m)/gi, "$1:$2")
+    .replaceAll(/(\d):00\b/g, "$1").replaceAll(/(\d),(\d{3})/g, "$1$2").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 /**
  * The model is asked to stay within the facts. This checks that it did, and only
