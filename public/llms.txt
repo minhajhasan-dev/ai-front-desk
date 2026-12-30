@@ -1,0 +1,9 @@
+# Tidewell front desk
+
+> A concept project: an assistant that answers a fictional dog grooming salon's customers only from what the owner wrote, and takes a message when it does not know. Tidewell is not a real business.
+
+## Pages
+
+- [Salon and chat](/): prices, opening hours and the assistant.
+- [Owner view](/owner): edit the salon's information and read messages.
+- [Widget example](/embed-example.html): the chat added to a plain page.

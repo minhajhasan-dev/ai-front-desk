@@ -1,5 +1,5 @@
-import { DAYS, type Business } from "../shared/business.ts";
-import { clock, money } from "../shared/format.ts";
+import type { Business } from "../shared/business.ts";
+import { clock, DAYS, money } from "../shared/format.ts";
 
 export interface Fact {
   id: string;

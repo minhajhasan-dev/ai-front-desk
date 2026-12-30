@@ -5,8 +5,6 @@ const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like
 /** Money in whole minor units (pence, cents). */
 const amount = z.number().int().min(0).max(1_000_000);
 
-export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
-
 const day = z
   .object({ closed: z.boolean(), open: clockTime, close: clockTime })
   .refine((d) => d.closed || d.open < d.close, "Closing time must be after opening time");

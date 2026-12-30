@@ -1,5 +1,8 @@
 import type { Business } from "./business.ts";
 
+// Kept out of business.ts so the browser does not download the validation library.
+export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
 export function money(minor: number, b: Pick<Business, "currency" | "locale">) {
   return new Intl.NumberFormat(b.locale, {
     style: "currency",

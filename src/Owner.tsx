@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { DAYS, type Business } from "../shared/business.ts";
+import type { Business } from "../shared/business.ts";
+import { DAYS } from "../shared/format.ts";
 import { deleteMessage, getMessages, resetDemo, saveBusiness, setDone, type Message } from "./api.ts";
 
 export function Owner({ business, onChange }: { business: Business; onChange: (b: Business) => void }) {

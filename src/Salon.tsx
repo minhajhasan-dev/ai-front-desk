@@ -1,7 +1,7 @@
 import { MessageCircle, X } from "lucide-react";
 import { useRef } from "react";
-import { DAYS, type Business } from "../shared/business.ts";
-import { clock, money } from "../shared/format.ts";
+import type { Business } from "../shared/business.ts";
+import { clock, DAYS, money } from "../shared/format.ts";
 import { Chat } from "./Chat.tsx";
 import { MessageForm } from "./MessageForm.tsx";
 
