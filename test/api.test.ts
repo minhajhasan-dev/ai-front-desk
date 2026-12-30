@@ -2,6 +2,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp, SESSION_QUESTIONS } from "../server/app.ts";
 import type { Ask, Assistant } from "../server/assistant.ts";
+import { seed } from "../shared/seed.ts";
 import { startMongo } from "./mongo.ts";
 
 let mongo: Awaited<ReturnType<typeof startMongo>>;
@@ -65,5 +66,47 @@ describe("asking", () => {
     const { ask } = await start();
     await mongo.db.collection("sandboxes").updateMany({}, { $set: { asked: SESSION_QUESTIONS } });
     await ask("One more").expect(429);
+  });
+});
+
+describe("the owner's changes", () => {
+  it("reach the next question, only for that visitor", async () => {
+    const mine = await start();
+    const theirs = await start();
+    const notes = [{ id: "nervous", title: "Nervous dogs", text: "Mornings only." }];
+    await request(mine.app).put("/api/business").set("x-session", mine.token).send({ ...seed, notes }).expect(200);
+    await mine.ask("Nervous?");
+    expect(asked.at(-1)!.facts.find((f) => f.id === "note-nervous")!.text).toBe("Mornings only.");
+    await theirs.ask("Nervous?");
+    expect(asked.at(-1)!.facts.find((f) => f.id === "note-nervous")!.text).toContain("We never sedate");
+  });
+
+  it("are validated, and can be undone", async () => {
+    const { app, token } = await start();
+    const put = (body: object) => request(app).put("/api/business").set("x-session", token).send(body);
+    await put({ ...seed, timezone: "Mars/Base" }).expect(400);
+    await put({ ...seed, hours: seed.hours.map((d) => ({ ...d, closed: false, close: "08:00" })) }).expect(400);
+    await put({ ...seed, phone: "01632 960000" }).expect(200);
+    const { body } = await request(app).post("/api/reset").set("x-session", token).expect(200);
+    expect(body.phone).toBe(seed.phone);
+  });
+});
+
+describe("messages", () => {
+  const message = { name: "Sam", contact: "sam@example.com", text: "Do you groom cats?" };
+
+  it("are saved, ticked off and deleted", async () => {
+    const { app, token } = await start();
+    const as = (r: request.Test) => r.set("x-session", token);
+    const { body } = await as(request(app).post("/api/messages")).send(message).expect(201);
+    await as(request(app).patch(`/api/messages/${body.id}`)).send({ done: true }).expect(204);
+    expect((await as(request(app).get("/api/messages"))).body).toMatchObject([{ name: "Sam", done: true }]);
+    await as(request(app).delete(`/api/messages/${body.id}`)).expect(204);
+    expect((await as(request(app).get("/api/messages"))).body).toEqual([]);
+  });
+
+  it("need a way to reply", async () => {
+    const { app, token } = await start();
+    await request(app).post("/api/messages").set("x-session", token).send({ ...message, contact: "me" }).expect(400);
   });
 });

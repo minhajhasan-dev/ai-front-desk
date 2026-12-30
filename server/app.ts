@@ -6,7 +6,7 @@ import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import type { Db } from "mongodb";
 import { z } from "zod";
-import type { Business } from "../shared/business.ts";
+import { businessSchema, type Business } from "../shared/business.ts";
 import { seed } from "../shared/seed.ts";
 import type { Assistant, Turn } from "./assistant.ts";
 import { describeNow, toFacts } from "./facts.ts";
@@ -18,14 +18,30 @@ export interface Sandbox {
   business: Business;
   history: Turn[];
   asked: number;
+  messages: Message[];
+  createdAt: Date;
+}
+
+export interface Message {
+  id: string;
+  name: string;
+  contact: string;
+  text: string;
+  done: boolean;
   createdAt: Date;
 }
 
 export const SESSION_QUESTIONS = 30;
+export const SESSION_MESSAGES = 10;
 const DAY_SECONDS = 24 * 60 * 60;
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const askSchema = z.object({ question: z.string().trim().min(1).max(400) });
+const messageSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  contact: z.union([z.email().max(80), z.string().trim().regex(/^\+?[\d ()-]{7,20}$/)]),
+  text: z.string().trim().min(1).max(600),
+});
 
 export interface Options {
   db: Db;
@@ -64,13 +80,73 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
 
   app.post("/api/session", limit(10), async (_req, res) => {
     const token = randomBytes(24).toString("base64url");
-    await sandboxes.insertOne({ _id: hash(token), business: seed, history: [], asked: 0, createdAt: now() });
+    await sandboxes.insertOne({ _id: hash(token), business: seed, history: [], asked: 0, messages: [], createdAt: now() });
     res.status(201).json({ token });
   });
 
   app.get("/api/business", async (req, res) => {
     const sandbox = await sandboxFor(req, res);
     if (sandbox) res.json(sandbox.business);
+  });
+
+  app.put("/api/business", limit(20), async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (!sandbox) return;
+    const body = businessSchema.safeParse(req.body);
+    if (!body.success) {
+      const issue = body.error.issues[0];
+      return void res.status(400).json({ error: issue.message, field: issue.path.join(".") });
+    }
+    // Earlier answers may now be wrong, so they are not carried into the next question.
+    await sandboxes.updateOne({ _id: sandbox._id }, { $set: { business: body.data, history: [] } });
+    res.json(body.data);
+  });
+
+  app.post("/api/reset", limit(10), async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (!sandbox) return;
+    await sandboxes.updateOne({ _id: sandbox._id }, { $set: { business: seed, history: [], messages: [] } });
+    res.json(seed);
+  });
+
+  app.get("/api/messages", async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (sandbox) res.json(sandbox.messages);
+  });
+
+  app.post("/api/messages", limit(5), async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (!sandbox) return;
+    const body = messageSchema.safeParse(req.body);
+    if (!body.success) {
+      return void res.status(400).json({ error: "Add your name, an email or phone number, and a message." });
+    }
+    const message: Message = { ...body.data, id: randomBytes(8).toString("hex"), done: false, createdAt: now() };
+    const saved = await sandboxes.updateOne(
+      { _id: sandbox._id, [`messages.${SESSION_MESSAGES - 1}`]: { $exists: false } },
+      { $push: { messages: { $each: [message], $position: 0 } } },
+    );
+    if (!saved.modifiedCount) return void res.status(429).json({ error: "This demo's inbox is full." });
+    res.status(201).json(message);
+  });
+
+  app.patch("/api/messages/:id", limit(30), async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (!sandbox) return;
+    const body = z.object({ done: z.boolean() }).safeParse(req.body);
+    if (!body.success) return void res.status(400).json({ error: "Send done as true or false." });
+    const changed = await sandboxes.updateOne(
+      { _id: sandbox._id, "messages.id": String(req.params.id) },
+      { $set: { "messages.$.done": body.data.done } },
+    );
+    res.status(changed.matchedCount ? 204 : 404).end();
+  });
+
+  app.delete("/api/messages/:id", limit(30), async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (!sandbox) return;
+    await sandboxes.updateOne({ _id: sandbox._id }, { $pull: { messages: { id: String(req.params.id) } } });
+    res.status(204).end();
   });
 
   /** Counts one question against the day's total. False once the cap is reached. */

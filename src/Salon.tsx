@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { DAYS, type Business } from "../shared/business.ts";
 import { clock, money } from "../shared/format.ts";
 import { Chat } from "./Chat.tsx";
+import { MessageForm } from "./MessageForm.tsx";
 
 /** The salon's page. Its hours and prices are the same data the assistant reads. */
 export function Salon({ business: b }: { business: Business }) {
@@ -75,7 +76,7 @@ export function Salon({ business: b }: { business: Business }) {
 
       <aside ref={panel} aria-label="Ask a question" className="sticky top-4 my-8 hidden h-[calc(100dvh-7rem)] max-h-[46rem] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-paper shadow-xl shadow-teal/10 lg:flex">
         <h2 className="bg-teal px-4 py-3 text-lg font-bold text-paper">Ask {b.name}</h2>
-        <Chat name={b.name} />
+        <Chat name={b.name} followUp={(q) => <MessageForm question={q} />} />
       </aside>
 
       <button type="button" onClick={() => dialog.current?.showModal()} className="btn fixed right-4 bottom-4 shadow-lg lg:hidden">
@@ -88,7 +89,7 @@ export function Salon({ business: b }: { business: Business }) {
             <X aria-hidden />
           </button>
         </div>
-        <Chat name={b.name} />
+        <Chat name={b.name} followUp={(q) => <MessageForm question={q} />} />
       </dialog>
     </div>
   );

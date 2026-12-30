@@ -66,3 +66,18 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
 
 export const getBusiness = () => api<Business>("/api/business");
 export const ask = (question: string) => api<Reply>("/api/ask", "POST", { question });
+export interface Message {
+  id: string;
+  name: string;
+  contact: string;
+  text: string;
+  done: boolean;
+  createdAt: string;
+}
+
+export const saveBusiness = (business: Business) => api<Business>("/api/business", "PUT", business);
+export const resetDemo = () => api<Business>("/api/reset", "POST");
+export const getMessages = () => api<Message[]>("/api/messages");
+export const leaveMessage = (message: { name: string; contact: string; text: string }) => api<Message>("/api/messages", "POST", message);
+export const setDone = (id: string, done: boolean) => api<void>(`/api/messages/${id}`, "PATCH", { done });
+export const deleteMessage = (id: string) => api<void>(`/api/messages/${id}`, "DELETE");
