@@ -1,12 +1,21 @@
 # Deploying
 
-One Node service and a MongoDB database.
+Live on Vercel: https://ai-front-desk-alpha-indol.vercel.app
 
-1. **Database.** Create a free MongoDB Atlas cluster and copy its connection string, with `/front-desk` as the database name.
-2. **API key.** Create a key in the Claude Console and set a monthly spending limit there first.
-3. **Service.** Deploy this repository as a Node web service. Build: `npm ci && npm run build`. Start: `npm start`. Check that your host's plan has room for another service. The build needs dev dependencies installed.
-4. **Settings** (environment variables):
-   - `MONGODB_URI`, `ANTHROPIC_API_KEY` (as secrets)
-   - `TRUST_PROXY=1`
-   - `DAILY_QUESTION_CAP=300`
-5. **After the first deploy.** Run `npm run eval` locally with the same key. In `index.html`, change `og:image` to the full `https://…/social.png` address and redeploy. Add the live link to `README.md` and `../PROJECTS.md`. Test on a real phone.
+Vercel serves the built pages from its network and runs `api/index.ts` as a function. `vercel.json` holds the routes and security headers. The headers copy what Helmet sets in `server/app.ts`, so change both together.
+
+## To publish a change
+
+```sh
+npx vercel deploy --prod
+```
+
+## Settings on Vercel
+
+`MONGODB_URI`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `DAILY_QUESTION_CAP` and `TRUST_PROXY=1`. After changing one, deploy again.
+
+MongoDB Atlas must accept connections from any address, because Vercel functions have no fixed one. The function and the database are both in US East.
+
+## On an ordinary Node host instead
+
+Build with `npm ci && npm run build` and start with `npm start`, using the same settings. The build needs dev dependencies installed.
