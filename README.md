@@ -26,7 +26,7 @@ Needs Node 22 and MongoDB.
 
 ```sh
 npm install
-cp .env.example .env   # add ANTHROPIC_API_KEY
+cp .env.example .env   # add ANTHROPIC_API_KEY or GEMINI_API_KEY
 npm run db             # MongoDB, in its own terminal (skip if already running)
 npm run dev            # http://localhost:5173
 ```
@@ -39,6 +39,12 @@ Without a key the app runs, and the assistant offers to take a message. To see a
 | `npm run eval` | Puts the written questions in `eval/questions.ts` to the real model. Costs money. |
 | `npm run build` | Type-checks and builds the front end. |
 | `npm start` | Serves the API and the built app. |
+
+### Using a Gemini key instead
+
+With `GEMINI_API_KEY` set and no Claude key, the assistant uses Gemini (`GEMINI_MODEL`). The server's answer check is the same.
+
+A free Gemini key is for testing on your own machine. Google's [terms](https://ai.google.dev/gemini-api/terms) require a paid service for apps offered to users in the UK, Switzerland or the European Economic Area, and on the free tier Google may use and review what is sent.
 
 ## Key decisions
 

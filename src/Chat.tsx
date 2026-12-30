@@ -86,12 +86,13 @@ export function Chat({ name, followUp }: { name: string; followUp?: (question: s
         ))}
         <div ref={end} />
       </div>
+      <p className="border-t border-ink/10 px-4 pt-2 text-xs text-muted">Questions go to an AI service. Leave out names and personal details.</p>
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
           void submit(draft);
         }}
-        className="flex gap-2 border-t border-ink/10 p-3"
+        className="flex gap-2 p-3 pt-2"
       >
         <label htmlFor={inputId} className="sr-only">
           Your question
