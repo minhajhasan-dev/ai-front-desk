@@ -110,3 +110,14 @@ describe("messages", () => {
     await request(app).post("/api/messages").set("x-session", token).send({ ...message, contact: "me" }).expect(400);
   });
 });
+
+describe("the widget", () => {
+  it("may be framed elsewhere, unlike the rest of the app", async () => {
+    const { app } = await start();
+    const widget = await request(app).get("/widget");
+    expect(widget.headers["content-security-policy"]).toContain("frame-ancestors *");
+    expect(widget.headers["x-frame-options"]).toBeUndefined();
+    const home = await request(app).get("/");
+    expect(home.headers["content-security-policy"]).toContain("frame-ancestors 'self'");
+  });
+});

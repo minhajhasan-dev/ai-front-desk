@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import compression from "compression";
 import express, { type Request, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
@@ -59,7 +60,17 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
 
   const app = express();
   if (trustProxy) app.set("trust proxy", 1);
+  app.use(compression());
   app.use(helmet());
+  // The chat widget has to load on other people's sites; nothing else may be framed.
+  app.get("/widget.js", (_req, res, next) => {
+    res.set("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+  });
+  app.use("/widget", helmet({ contentSecurityPolicy: { directives: { frameAncestors: ["*"] } }, crossOriginResourcePolicy: { policy: "cross-origin" }, xFrameOptions: false }), (_req, res, next) => {
+    res.removeHeader("X-Frame-Options"); // set by the app-wide rule above
+    next();
+  });
   app.use("/api", express.json({ limit: "32kb" }));
 
   const limit = (perMinute: number) =>
@@ -203,6 +214,8 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
 
   const dist = fileURLToPath(new URL("../dist", import.meta.url));
   if (existsSync(dist)) {
+    // Built assets carry a hash in their name, so they never change.
+    app.use("/assets", express.static(`${dist}/assets`, { immutable: true, maxAge: "1y" }));
     app.use(express.static(dist));
     app.get("/{*path}", (_req, res) => res.sendFile("index.html", { root: dist }));
   }

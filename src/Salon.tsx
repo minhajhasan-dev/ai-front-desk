@@ -72,6 +72,15 @@ export function Salon({ business: b }: { business: Business }) {
             {b.email}
           </a>
         </p>
+
+        <h2 className="mt-12 text-2xl font-bold">For business owners</h2>
+        <p className="mt-2 max-w-md">
+          This chat can sit on any website with one line of code.{" "}
+          <a className="underline" href="/embed-example.html">
+            See it on a plain page
+          </a>
+          .
+        </p>
       </main>
 
       <aside ref={panel} aria-label="Ask a question" className="sticky top-4 my-8 hidden h-[calc(100dvh-7rem)] max-h-[46rem] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-paper shadow-xl shadow-teal/10 lg:flex">

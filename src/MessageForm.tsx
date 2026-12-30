@@ -30,7 +30,17 @@ export function MessageForm({ question }: { question: string }) {
   if (state === "sent")
     return (
       <p role="status" className="font-semibold text-teal">
-        Message sent. You can see it in the <a className="underline" href="/owner" target="_top">owner’s inbox</a>.
+        Message sent.
+        {location.pathname !== "/widget" && (
+          <>
+            {" "}
+            You can see it in the{" "}
+            <a className="underline" href="/owner">
+              owner’s inbox
+            </a>
+            .
+          </>
+        )}
       </p>
     );
 

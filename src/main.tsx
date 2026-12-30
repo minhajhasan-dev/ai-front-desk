@@ -4,6 +4,7 @@ import type { Business } from "../shared/business.ts";
 import { getBusiness } from "./api.ts";
 import { Owner } from "./Owner.tsx";
 import { Salon } from "./Salon.tsx";
+import { Widget } from "./Widget.tsx";
 import "./index.css";
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
       </main>
     );
   if (!business) return <p className="p-6 text-muted">Opening the salon…</p>;
+  if (location.pathname === "/widget") return <Widget business={business} />;
 
   return (
     <>
