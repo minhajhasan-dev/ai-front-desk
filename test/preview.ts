@@ -13,5 +13,11 @@ const standIn: Assistant = async ({ question, facts }) => {
 
 const mongo = await startMongo();
 const app = await createApp({ db: mongo.db, assistant: standIn });
-app.listen(8787, () => console.log("Preview (stand-in assistant) on http://localhost:8787"));
+const port = Number(process.env.PORT) || 8787;
+app
+  .listen(port, () => console.log(`Preview (stand-in assistant) on http://localhost:${port}`))
+  .on("error", (error) => {
+    console.error(`Preview could not start: ${error.message}. Stop the other server, or set PORT.`);
+    void mongo.stop().then(() => process.exit(1));
+  });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => void mongo.stop().then(() => process.exit()));

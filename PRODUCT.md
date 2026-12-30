@@ -23,4 +23,4 @@ Voice, WhatsApp, taking bookings, owner sign-in.
 
 ## Design
 
-Deep teal `#0f4c4a`, warm off-white `#fbf7f0`, tomato `#bd3a25` for focus and errors. Bricolage Grotesque for headings, Figtree for text. Each answer carries a dog-tag label naming its source.
+Deep teal `#0f4c4a`, warm off-white `#fbf7f0`, tomato `#bd3a25` for focus and errors. Bricolage Grotesque for headings, Figtree for text. Each answer carries a dog-tag label naming its source. The same tag, in brass and enamel, is the loader, the 3D object in the hero, and the thing that turns to show the source.

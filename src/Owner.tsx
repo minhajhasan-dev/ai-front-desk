@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Business } from "../shared/business.ts";
 import { DAYS } from "../shared/format.ts";
@@ -49,7 +49,17 @@ function Inbox({ business }: { business: Business }) {
           {error}
         </p>
       )}
-      {!messages && !error && <p className="mt-3 text-muted">Loading messages…</p>}
+      {!messages && !error && (
+        <div role="status" className="mt-3 rounded-xl border border-ink/15 bg-white p-4">
+          <span className="sr-only">Loading messages</span>
+          <div className="skeleton h-5 w-3/5" />
+          <div className="skeleton mt-3 h-4 w-2/5" />
+          <div className="mt-4 flex gap-2">
+            <div className="skeleton h-11 w-40 rounded-full" />
+            <div className="skeleton h-11 w-28 rounded-full" />
+          </div>
+        </div>
+      )}
       {messages?.length === 0 && (
         <p className="mt-3 rounded-xl border border-dashed border-ink/30 p-4">
           No messages yet. Ask the <a className="underline" href="/">assistant</a> something the salon never wrote down, such as “Do you groom cats?”
@@ -57,7 +67,7 @@ function Inbox({ business }: { business: Business }) {
       )}
       <ul className="mt-3 space-y-3">
         {messages?.map((m) => (
-          <li key={m.id} className="rounded-xl border border-ink/15 bg-white p-4">
+          <li key={m.id} className="arrive rounded-xl border border-ink/15 bg-white p-4">
             <p className={m.done ? "text-muted line-through" : "font-medium"}>{m.text}</p>
             <p className="mt-1 text-sm text-muted break-words">
               {m.name}, {m.contact}. {when.format(new Date(m.createdAt))}
@@ -192,6 +202,7 @@ function Editor({ business, onChange }: { business: Business; onChange: (b: Busi
 
       <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-3 border-t border-ink/10 bg-paper px-5 py-3">
         <button type="submit" className="btn" disabled={status === "saving"}>
+          {status === "saving" && <span aria-hidden className="spinner" />}
           {status === "saving" ? "Saving…" : "Save changes"}
         </button>
         <button type="button" className="btn-quiet" disabled={status === "saving"} onClick={() => void run(resetDemo())}>
@@ -199,9 +210,12 @@ function Editor({ business, onChange }: { business: Business; onChange: (b: Busi
         </button>
         <p role="status" className="font-semibold text-teal">
           {status === "saved" && (
-            <>
-              Saved. <a className="underline" href="/">Ask the assistant</a>
-            </>
+            <span className="arrive flex items-center gap-2">
+              <Check aria-hidden size={20} strokeWidth={3} className="tick" />
+              <span>
+                Saved. <a className="underline" href="/">Ask the assistant</a>
+              </span>
+            </span>
           )}
         </p>
         {error && (

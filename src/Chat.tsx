@@ -1,6 +1,7 @@
 import { ArrowUp } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ask, type Reply } from "./api.ts";
+import { showOnTag, tagThinking } from "./HangingTag.tsx";
 
 interface Exchange {
   id: number;
@@ -15,11 +16,12 @@ export function Chat({ name, followUp }: { name: string; followUp?: (question: s
   const [log, setLog] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
   const inputId = useId();
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const busy = log.some((x) => !x.reply && !x.error);
 
   useEffect(() => {
-    if (log.length) end.current?.scrollIntoView({ block: "nearest" });
+    // Scrolls the conversation only. scrollIntoView would move the whole page too.
+    if (log.length) scroller.current!.scrollTop = scroller.current!.scrollHeight;
   }, [log]);
 
   async function submit(question: string) {
@@ -28,16 +30,21 @@ export function Chat({ name, followUp }: { name: string; followUp?: (question: s
     setDraft("");
     setLog((l) => [...l, { id, question }]);
     const update = (patch: Partial<Exchange>) => setLog((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    tagThinking(true);
     try {
-      update({ reply: await ask(question) });
+      const reply = await ask(question);
+      update({ reply });
+      showOnTag(reply.sources[0] ? { kind: "source", label: reply.sources[0].label } : { kind: reply.kind === "greeting" ? "brand" : "blank" });
     } catch (error) {
       update({ error: (error as Error).message });
+    } finally {
+      tagThinking(false);
     }
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" role="log" aria-label="Conversation" aria-live="polite">
+      <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" role="log" aria-label="Conversation" aria-live="polite">
         {!log.length && (
           <div>
             <p className="text-muted">Ask about {name}. Answers come only from what the salon has written down.</p>
@@ -63,7 +70,15 @@ export function Chat({ name, followUp }: { name: string; followUp?: (question: s
                 {error}
               </p>
             )}
-            {!reply && !error && <p className="motion-safe:animate-pulse text-muted">Checking the salon’s notes…</p>}
+            {!reply && !error && (
+              <p className="flex items-center gap-3 py-1 text-muted">
+                <svg aria-hidden viewBox="-1 -1.4 2 2.6" className="mini-tag h-8">
+                  <path d="M-.35-1.11H.35L.8-.66V.99H-.8V-.66Z" fill="#0f4c4a" stroke="#c8974a" strokeWidth=".16" strokeLinejoin="round" />
+                  <circle cy="-.7" r=".17" fill="var(--color-paper)" />
+                </svg>
+                Checking the salon’s notes…
+              </p>
+            )}
             {reply && (
               <div className="arrive max-w-[92%] space-y-2">
                 <p className="w-fit rounded-2xl rounded-bl-sm border border-ink/15 bg-white px-4 py-2">
@@ -84,7 +99,6 @@ export function Chat({ name, followUp }: { name: string; followUp?: (question: s
             )}
           </div>
         ))}
-        <div ref={end} />
       </div>
       <p className="border-t border-ink/10 px-4 pt-2 text-xs text-muted">Questions go to an AI service. Leave out names and personal details.</p>
       <form

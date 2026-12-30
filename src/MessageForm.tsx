@@ -67,6 +67,7 @@ export function MessageForm({ question }: { question: string }) {
         </p>
       )}
       <button type="submit" className="btn" disabled={state === "sending"}>
+        {state === "sending" && <span aria-hidden className="spinner" />}
         {state === "sending" ? "Sending…" : "Send message"}
       </button>
     </form>

@@ -13,6 +13,17 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <!-- The loader. Shown before any script runs; main.tsx removes it. The tag matches src/tagShape.ts. -->
+    <div id="loader" role="status">
+      <svg aria-hidden="true" class="loader-tag" viewBox="-1 -2 2 3.4">
+        <path d="M0-4V-.85" stroke="#c8974a" stroke-width=".07" stroke-dasharray=".14 .05" />
+        <path d="M-.35-1.11H.35L.8-.66V.99H-.8V-.66Z" fill="#0f4c4a" stroke="#c8974a" stroke-width=".09" stroke-linejoin="round" />
+        <circle cy="-.75" r=".15" fill="#fbf7f0" stroke="#c8974a" stroke-width=".07" />
+        <path class="loader-wave" d="M-.45 .15q.1125-.16.225 0t.225 0 .225 0 .225 0" fill="none" stroke="#fbf7f0" stroke-width=".075" stroke-linecap="round" pathLength="1" />
+      </svg>
+      <p class="loader-text">Opening the salon</p>
+      <p class="loader-slow">Still opening. The demo server may be waking up.</p>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

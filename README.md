@@ -18,7 +18,7 @@ Every visitor gets a private copy of the salon that is deleted after a day. No a
 
 ## Stack
 
-React, Vite, TypeScript and Tailwind CSS; Node.js, Express and MongoDB; Claude Haiku 5.5 through the Anthropic SDK.
+React, Vite, TypeScript, Tailwind CSS and Three.js; Node.js, Express and MongoDB; Claude Haiku 5.5 through the Anthropic SDK.
 
 ## Run it locally
 
@@ -52,6 +52,8 @@ A free Gemini key is for testing on your own machine. Google's [terms](https://a
 - **No search index.** A small business's information fits in one prompt, so all of it is sent each time, with prompt caching.
 - **Limits, because the demo is public.** 12 questions a minute per address, 30 per visitor, and a daily total (`DAILY_QUESTION_CAP`). Set a spending limit in the Claude Console as well.
 - **A sandbox per visitor**, so one person's edits never change another's demo.
+
+- **The 3D tag means something.** It turns to show the source of each answer, and to a blank side when there is none. It runs in a Web Worker (`src/tag3d.worker.ts`), so it never blocks scrolling or typing. On the main thread it cut the Lighthouse performance score from 99 to 52. A flat drawing is shown first, and stays if the browser cannot do 3D. With reduced motion on, the tag keeps still.
 
 ## What is provisional
 
