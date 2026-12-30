@@ -1,14 +1,12 @@
 # Deploying
 
-Live on Vercel: https://ai-front-desk-alpha-indol.vercel.app
+Live on Vercel: https://tidewell-front-desk.vercel.app
 
 Vercel serves the built pages from its network and runs `api/index.ts` as a function. `vercel.json` holds the routes and security headers. The headers copy what Helmet sets in `server/app.ts`, so change both together.
 
 ## To publish a change
 
-```sh
-npx vercel deploy --prod
-```
+Push to `main`. Vercel is linked to the GitHub repository and deploys each push.
 
 ## Settings on Vercel
 

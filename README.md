@@ -2,7 +2,7 @@
 
 An assistant that answers a small business's customers using only what the owner has written. When it does not know, it says so and takes a message. The business, Tidewell Dog Grooming, is fictional.
 
-**Live demo:** https://ai-front-desk-alpha-indol.vercel.app
+**Live demo:** https://tidewell-front-desk.vercel.app
 
 ![The salon page with the chat](docs/screenshots/desktop.png)
 
