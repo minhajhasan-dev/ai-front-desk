@@ -12,6 +12,7 @@ import { seed } from "../shared/seed.ts";
 import type { Assistant, Turn } from "./assistant.ts";
 import { describeNow, toFacts } from "./facts.ts";
 import { check, fixedReply, type Reply } from "./guard.ts";
+import { databaseStore, limitCounts } from "./limits.ts";
 
 /** One visitor's private copy of the salon. Deleted a day after it was made. */
 export interface Sandbox {
@@ -58,6 +59,8 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
   await sandboxes.createIndex({ createdAt: 1 }, { expireAfterSeconds: DAY_SECONDS });
   await days.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3 * DAY_SECONDS });
 
+  const counts = await limitCounts(db);
+
   const app = express();
   if (trustProxy) app.set("trust proxy", 1);
   app.use(compression());
@@ -73,9 +76,10 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
   });
   app.use("/api", express.json({ limit: "32kb" }));
 
-  const limit = (perMinute: number) =>
+  const limit = (name: string, perMinute: number) =>
     rateLimit({
       windowMs: 60_000,
+      store: databaseStore(counts, name, 60_000),
       limit: perMinute,
       standardHeaders: "draft-8",
       legacyHeaders: false,
@@ -89,7 +93,7 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     return sandbox;
   }
 
-  app.post("/api/session", limit(10), async (_req, res) => {
+  app.post("/api/session", limit("post /api/session", 10), async (_req, res) => {
     const token = randomBytes(24).toString("base64url");
     await sandboxes.insertOne({ _id: hash(token), business: seed, history: [], asked: 0, messages: [], createdAt: now() });
     res.status(201).json({ token });
@@ -100,7 +104,7 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     if (sandbox) res.json(sandbox.business);
   });
 
-  app.put("/api/business", limit(20), async (req, res) => {
+  app.put("/api/business", limit("put /api/business", 20), async (req, res) => {
     const sandbox = await sandboxFor(req, res);
     if (!sandbox) return;
     const body = businessSchema.safeParse(req.body);
@@ -114,7 +118,7 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     res.json(body.data);
   });
 
-  app.post("/api/reset", limit(10), async (req, res) => {
+  app.post("/api/reset", limit("post /api/reset", 10), async (req, res) => {
     const sandbox = await sandboxFor(req, res);
     if (!sandbox) return;
     await sandboxes.updateOne({ _id: sandbox._id }, { $set: { business: seed, history: [], messages: [] } });
@@ -126,7 +130,7 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     if (sandbox) res.json(sandbox.messages);
   });
 
-  app.post("/api/messages", limit(5), async (req, res) => {
+  app.post("/api/messages", limit("post /api/messages", 5), async (req, res) => {
     const sandbox = await sandboxFor(req, res);
     if (!sandbox) return;
     const body = messageSchema.safeParse(req.body);
@@ -142,7 +146,7 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     res.status(201).json(message);
   });
 
-  app.patch("/api/messages/:id", limit(30), async (req, res) => {
+  app.patch("/api/messages/:id", limit("patch /api/messages/:id", 30), async (req, res) => {
     const sandbox = await sandboxFor(req, res);
     if (!sandbox) return;
     const body = z.object({ done: z.boolean() }).safeParse(req.body);
@@ -154,7 +158,7 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     res.status(changed.matchedCount ? 204 : 404).end();
   });
 
-  app.delete("/api/messages/:id", limit(30), async (req, res) => {
+  app.delete("/api/messages/:id", limit("delete /api/messages/:id", 30), async (req, res) => {
     const sandbox = await sandboxFor(req, res);
     if (!sandbox) return;
     await sandboxes.updateOne({ _id: sandbox._id }, { $pull: { messages: { id: String(req.params.id) } } });
@@ -172,7 +176,7 @@ export async function createApp({ db, assistant, dailyCap = 300, now = () => new
     return day!.asked <= dailyCap;
   }
 
-  app.post("/api/ask", limit(12), async (req, res) => {
+  app.post("/api/ask", limit("post /api/ask", 12), async (req, res) => {
     const sandbox = await sandboxFor(req, res);
     if (!sandbox) return;
     const body = askSchema.safeParse(req.body);

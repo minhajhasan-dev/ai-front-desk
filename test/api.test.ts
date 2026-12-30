@@ -92,6 +92,18 @@ describe("the owner's changes", () => {
   });
 });
 
+describe("limits per address", () => {
+  it("hold across copies of the server", async () => {
+    const one = await start();
+    const two = await start();
+    const codes: number[] = [];
+    // Two sessions are used already; ten a minute are allowed.
+    for (let i = 0; i < 10; i++) codes.push((await request(i % 2 ? one.app : two.app).post("/api/session")).status);
+    expect(codes).toContain(201);
+    expect(codes.at(-1)).toBe(429);
+  });
+});
+
 describe("bad requests", () => {
   it("get a JSON error, not an HTML page", async () => {
     const { app } = await start();
