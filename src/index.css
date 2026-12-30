@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --color-teal: #0f4c4a;
+  --color-teal-deep: #0a3533;
+  --color-paper: #fbf7f0;
+  --color-sand: #efe7d8;
+  --color-ink: #1d2b2a;
+  --color-muted: #52625f;
+  --color-tomato: #bd3a25;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+}
+h1,
+h2,
+h3 {
+  @apply font-display;
+  text-wrap: balance;
+}
+:focus-visible {
+  outline: 3px solid var(--color-tomato);
+  outline-offset: 2px;
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-teal px-5 font-semibold text-paper hover:bg-teal-deep disabled:cursor-default disabled:opacity-60;
+}
+@utility btn-quiet {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal/30 px-5 font-semibold text-teal hover:bg-sand;
+}
+@utility field {
+  /* 16px text stops iOS zooming in on focus. */
+  @apply min-h-11 w-full rounded-lg border border-ink/45 bg-white px-3 py-2 text-base;
+}
+
+/* The source of an answer, cut like a dog tag with a punched hole. */
+.tag {
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  background: radial-gradient(circle at 14px 50%, var(--color-paper) 3.5px, var(--color-sand) 4px);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrive {
+    animation: arrive 0.25s ease-out;
+  }
+}

@@ -1,0 +1,135 @@
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import express, { type Request, type Response } from "express";
+import { rateLimit } from "express-rate-limit";
+import helmet from "helmet";
+import type { Db } from "mongodb";
+import { z } from "zod";
+import type { Business } from "../shared/business.ts";
+import { seed } from "../shared/seed.ts";
+import type { Assistant, Turn } from "./assistant.ts";
+import { describeNow, toFacts } from "./facts.ts";
+import { check, fixedReply, type Reply } from "./guard.ts";
+
+/** One visitor's private copy of the salon. Deleted a day after it was made. */
+export interface Sandbox {
+  _id: string;
+  business: Business;
+  history: Turn[];
+  asked: number;
+  createdAt: Date;
+}
+
+export const SESSION_QUESTIONS = 30;
+const DAY_SECONDS = 24 * 60 * 60;
+
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+const askSchema = z.object({ question: z.string().trim().min(1).max(400) });
+
+export interface Options {
+  db: Db;
+  assistant: Assistant | null;
+  dailyCap?: number;
+  now?: () => Date;
+  trustProxy?: boolean;
+}
+
+export async function createApp({ db, assistant, dailyCap = 300, now = () => new Date(), trustProxy }: Options) {
+  const sandboxes = db.collection<Sandbox>("sandboxes");
+  const days = db.collection<{ _id: string; asked: number; createdAt: Date }>("days");
+  await sandboxes.createIndex({ createdAt: 1 }, { expireAfterSeconds: DAY_SECONDS });
+  await days.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3 * DAY_SECONDS });
+
+  const app = express();
+  if (trustProxy) app.set("trust proxy", 1);
+  app.use(helmet());
+  app.use("/api", express.json({ limit: "32kb" }));
+
+  const limit = (perMinute: number) =>
+    rateLimit({
+      windowMs: 60_000,
+      limit: perMinute,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      message: { error: "Too many requests. Wait a minute and try again." },
+    });
+
+  async function sandboxFor(req: Request, res: Response) {
+    const token = req.get("x-session");
+    const sandbox = token ? await sandboxes.findOne({ _id: hash(token) }) : null;
+    if (!sandbox) res.status(401).json({ error: "This demo session has ended." });
+    return sandbox;
+  }
+
+  app.post("/api/session", limit(10), async (_req, res) => {
+    const token = randomBytes(24).toString("base64url");
+    await sandboxes.insertOne({ _id: hash(token), business: seed, history: [], asked: 0, createdAt: now() });
+    res.status(201).json({ token });
+  });
+
+  app.get("/api/business", async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (sandbox) res.json(sandbox.business);
+  });
+
+  /** Counts one question against the day's total. False once the cap is reached. */
+  async function withinDailyCap() {
+    const at = now();
+    const day = await days.findOneAndUpdate(
+      { _id: at.toISOString().slice(0, 10) },
+      { $inc: { asked: 1 }, $setOnInsert: { createdAt: at } },
+      { upsert: true, returnDocument: "after" },
+    );
+    return day!.asked <= dailyCap;
+  }
+
+  app.post("/api/ask", limit(12), async (req, res) => {
+    const sandbox = await sandboxFor(req, res);
+    if (!sandbox) return;
+    const body = askSchema.safeParse(req.body);
+    if (!body.success) return void res.status(400).json({ error: "Write a question of up to 400 characters." });
+    const { question } = body.data;
+
+    // Counted before the model is called, so parallel requests cannot slip past the cap.
+    const counted = await sandboxes.updateOne(
+      { _id: sandbox._id, asked: { $lt: SESSION_QUESTIONS } },
+      { $inc: { asked: 1 } },
+    );
+    if (!counted.modifiedCount) {
+      return void res.status(429).json({ error: "You have reached this demo's question limit." });
+    }
+
+    const reply = await answer(sandbox, question);
+    if (reply.kind !== "unavailable") {
+      await sandboxes.updateOne(
+        { _id: sandbox._id },
+        { $push: { history: { $each: [{ question, answer: reply.text }], $slice: -4 } } },
+      );
+    }
+    res.json(reply);
+  });
+
+  async function answer({ business, history }: Sandbox, question: string): Promise<Reply> {
+    if (!assistant || !(await withinDailyCap())) return fixedReply("unavailable");
+    const facts = toFacts(business);
+    const time = describeNow(business, now());
+    try {
+      const reply = await assistant({ businessName: business.name, facts, now: time, history, question });
+      return check(reply, facts, question, time);
+    } catch (error) {
+      console.error("Assistant failed:", error instanceof Error ? error.message : error);
+      return fixedReply("unavailable");
+    }
+  }
+
+  app.use("/api", (_req, res) => void res.status(404).json({ error: "Not found" }));
+
+  const dist = fileURLToPath(new URL("../dist", import.meta.url));
+  if (existsSync(dist)) {
+    app.use(express.static(dist));
+    app.get("/{*path}", (_req, res) => res.sendFile("index.html", { root: dist }));
+  }
+
+  return app;
+}
