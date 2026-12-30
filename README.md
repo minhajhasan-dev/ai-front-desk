@@ -27,6 +27,7 @@ Needs Node 22 and MongoDB.
 ```sh
 npm install
 cp .env.example .env   # add ANTHROPIC_API_KEY
+npm run db             # MongoDB, in its own terminal (skip if already running)
 npm run dev            # http://localhost:5173
 ```
 

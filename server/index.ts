@@ -2,8 +2,16 @@ import { MongoClient } from "mongodb";
 import { createApp } from "./app.ts";
 import { claudeAssistant } from "./assistant.ts";
 
-const client = new MongoClient(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/front-desk");
-await client.connect();
+const client = new MongoClient(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/front-desk", {
+  serverSelectionTimeoutMS: 5000,
+});
+try {
+  await client.connect();
+} catch (error) {
+  console.error(`Cannot reach MongoDB: ${(error as Error).message}`);
+  console.error("Start it with `npm run db` in another terminal, or set MONGODB_URI in .env.");
+  process.exit(1);
+}
 
 const hasKey = Boolean(process.env.ANTHROPIC_API_KEY);
 if (!hasKey) console.warn("ANTHROPIC_API_KEY is not set: the assistant will only offer to take messages.");
